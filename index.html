@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>GitHub Pages 图床管理</title>
   <style>
     * {
@@ -435,15 +435,67 @@
       font-size: 0.8rem;
     }
 
+    /* =========================================
+       📱 手机端专属优化 (重点在这)
+       ========================================= */
     @media (max-width: 600px) {
-      .header { flex-direction: column; align-items: start; gap: 14px; }
-      .token-section { flex-direction: column; align-items: stretch; }
-      .gallery-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
-      .card { padding: 10px; }
+      body { padding: 12px; }
+      
+      /* 顶部栏变成紧凑的一行 */
+      .header { 
+        flex-direction: row; 
+        align-items: center; 
+        justify-content: space-between; 
+        padding: 16px 20px; 
+        border-radius: 16px;
+        margin-bottom: 16px;
+      }
+      .header h1 { font-size: 1.3rem; }
+      .btn-refresh { padding: 6px 12px; font-size: 0.85rem; }
+
+      /* Token 输入区瘦身版 */
+      .token-section { 
+        flex-direction: row; 
+        flex-wrap: wrap;
+        padding: 12px 16px; 
+        gap: 8px;
+        border-radius: 16px;
+        margin-bottom: 16px;
+      }
+      .token-section label { 
+        width: 100%; 
+        font-size: 0.9rem;
+        margin-bottom: 4px;
+      }
+      .token-section input { 
+        flex: 1; 
+        padding: 8px 12px; 
+        font-size: 16px; /* 必须保持 16px，防苹果手机点击自动放大页面 */
+        min-width: 0;
+      }
+      .btn-save-token { 
+        padding: 8px 16px; 
+        font-size: 0.9rem;
+        border-radius: 40px;
+      }
+
+      /* 上传区缩小留白 */
+      .upload-zone { padding: 24px 16px; margin-bottom: 20px; border-radius: 16px; }
+      .upload-zone p { font-size: 0.95rem; }
+      .upload-zone .browse-btn { padding: 10px 24px; font-size: 0.95rem; margin-top: 10px;}
+
+      /* 卡片网格 */
+      .gallery-grid { 
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); 
+        gap: 12px; 
+      }
+      .card { padding: 10px; border-radius: 12px; }
+      .usage-tip { font-size: 0.8rem; padding: 12px; border-radius: 16px; margin-top: 20px;}
     }
 
-    @media (max-width: 420px) {
-      .gallery-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+    /* 极小屏幕（如 iPhone SE）进一步优化 */
+    @media (max-width: 380px) {
+      .gallery-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
       .card { padding: 8px; }
       .card-filename { font-size: 0.65rem; margin: 6px 0 6px; }
       .card-link-row input { font-size: 0.55rem; padding: 3px 6px; }
@@ -455,28 +507,28 @@
 <body>
 
 <div class="header">
-  <h1>🖼️ 图床 · Pages</h1>
+  <h1>🖼️ 图床</h1>
   <div class="header-actions">
-    <button class="btn-refresh" id="refreshBtn">⟳ 刷新图库</button>
+    <button class="btn-refresh" id="refreshBtn">⟳ 刷新</button>
   </div>
 </div>
 
 <div class="token-section">
   <label>🔑 Token</label>
-  <input type="password" id="tokenInput" placeholder="输入 GitHub Personal Access Token (ghp_...)" />
-  <button class="btn-save-token" id="saveTokenBtn">保存 Token</button>
+  <input type="password" id="tokenInput" placeholder="输入 GitHub Token" />
+  <button class="btn-save-token" id="saveTokenBtn">保存</button>
 </div>
 
 <div class="upload-zone" id="uploadZone">
-  <p>📤 拖拽文件到此处，或点击选择文件 (支持批量多选)</p>
-  <button class="browse-btn" id="browseBtn">📂 选择文件 (可多选)</button>
+  <p>📤 拖拽或点击选择图片</p>
+  <button class="browse-btn" id="browseBtn">📂 选择文件</button>
   <input type="file" id="fileInput" multiple style="display:none" accept=".jpg,.jpeg,.png,.gif,.webp,.svg,.bmp,.ico,.mp3,.wav,.m4a,.ogg,.flac,.aac" />
   
   <div class="upload-file-list" id="fileList" style="display:none;"></div>
   
   <div class="batch-actions" id="batchActions" style="display:none;">
-    <button class="btn-icon success" id="startUploadBtn">🚀 开始上传全部</button>
-    <button class="btn-icon danger" id="clearFilesBtn">🗑️ 清空列表</button>
+    <button class="btn-icon success" id="startUploadBtn">🚀 开始上传</button>
+    <button class="btn-icon danger" id="clearFilesBtn">🗑️ 清空</button>
   </div>
 
   <div class="upload-status" id="uploadStatus"></div>
@@ -488,7 +540,7 @@
 <div class="toast-container" id="toastContainer"></div>
 
 <div class="usage-tip">
-  📌 使用说明：① 修改 JS 顶部的 <strong>GITHUB_USERNAME</strong> 和 <strong>REPO_NAME</strong> ② 保存 Token（需勾选 repo 权限） ③ 上传/管理文件，外链格式为 https://img.shing.net.cn/文件名
+  📌 外链格式：https://img.shing.net.cn/文件名
 </div>
 
 <script>
@@ -498,8 +550,6 @@
     const BRANCH = 'main';
 
     const GITHUB_API = `https://api.github.com/repos/${GITHUB_USERNAME}/${REPO_NAME}/contents`;
-    
-    // 🌟 这里已经帮你改好新域名啦！
     const CDN_BASE = 'https://img.shing.net.cn';
 
     const tokenInput = document.getElementById('tokenInput');
@@ -568,7 +618,7 @@
       }
       if (added > 0) {
         renderFileList();
-        showToast(`已添加 ${added} 个文件到队列`, 'success');
+        showToast(`已添加 ${added} 个文件`, 'success');
       }
     }
 
@@ -582,7 +632,7 @@
 
     startUploadBtn.addEventListener('click', async () => {
       if (pendingFiles.length === 0) {
-        showToast('队列为空，请先选择文件', 'error');
+        showToast('队列为空', 'error');
         return;
       }
       if (!currentToken) {
@@ -634,13 +684,12 @@
         } catch (err) {
           failCount++;
           failedFiles.push(name);
-          showToast(`❌ ${name} 上传失败: ${err.message}`, 'error');
+          showToast(`❌ ${name} 失败`, 'error');
         }
       }
 
       uploadStatus.innerHTML = `
-        ✅ 批量上传完成！<br>
-        <span class="status-detail">成功 ${successCount} 个，失败 ${failCount} 个${failCount > 0 ? ' (失败: ' + failedFiles.join(', ') + ')' : ''}</span>
+        ✅ 上传完成！成功 ${successCount} 个，失败 ${failCount} 个
       `;
       updateProgress(100);
 
@@ -690,7 +739,7 @@
 
     async function loadGallery() {
       if (!currentToken) {
-        galleryGrid.innerHTML = `<div class="empty-gallery">💡 请先设置 Token 并保存</div>`;
+        galleryGrid.innerHTML = `<div class="empty-gallery">💡 请先设置 Token</div>`;
         return;
       }
 
@@ -710,20 +759,20 @@
 
         const data = await resp.json();
         if (!Array.isArray(data)) {
-          galleryGrid.innerHTML = `<div class="empty-gallery">📭 仓库为空或无法读取</div>`;
+          galleryGrid.innerHTML = `<div class="empty-gallery">📭 仓库为空</div>`;
           return;
         }
 
         const files = data.filter(item => item.type === 'file');
         if (files.length === 0) {
-          galleryGrid.innerHTML = `<div class="empty-gallery">📭 还没有文件，上传一些吧</div>`;
+          galleryGrid.innerHTML = `<div class="empty-gallery">📭 还没有文件</div>`;
           return;
         }
 
         renderGallery(files);
       } catch (err) {
         galleryGrid.innerHTML = `<div class="empty-gallery">⚠️ 加载失败: ${err.message}</div>`;
-        showToast('加载图库失败', 'error');
+        showToast('加载失败', 'error');
       }
     }
 
@@ -773,7 +822,7 @@
           const copyText = `${name}：${link}`;
 
           navigator.clipboard.writeText(copyText).then(() => {
-            showToast('📋 已复制：' + name, 'success');
+            showToast('📋 已复制', 'success');
           }).catch(() => {
             const input = this.closest('.card-link-row').querySelector('input');
             if (input) {
@@ -782,7 +831,7 @@
               input.select();
               document.execCommand('copy');
               input.value = originalValue;
-              showToast('📋 已复制：' + name, 'success');
+              showToast('📋 已复制', 'success');
             }
           });
         });
@@ -829,7 +878,7 @@
           throw new Error(`HTTP ${resp.status}: ${err}`);
         }
 
-        showToast(`🗑️ ${filename} 已删除`, 'success');
+        showToast(`🗑️ 已删除`, 'success');
         loadGallery();
       } catch (err) {
         showToast(`删除失败: ${err.message}`, 'error');
