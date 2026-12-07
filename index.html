@@ -16,6 +16,7 @@
       background: #f5f3ff;
       min-height: 100vh;
       padding: 20px;
+      overflow-x: hidden; /* 🌟 兜底：绝对禁止页面左右滑动 */
     }
 
     .header {
@@ -98,6 +99,7 @@
       outline: none;
       transition: 0.2s;
       background: #faf9ff;
+      min-width: 0;
     }
 
     .token-section input:focus {
@@ -206,6 +208,7 @@
       margin-top: 4px;
     }
 
+    /* ===== 桌面端卡片网格 ===== */
     .gallery-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -258,6 +261,14 @@
     .card-media .file-icon {
       font-size: 2.4rem;
       color: #8b7aa8;
+    }
+
+    /* 新增包裹层，方便手机端改布局 */
+    .card-info {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-width: 0; /* 防止文字撑开宽度 */
     }
 
     .card-filename {
@@ -436,12 +447,11 @@
     }
 
     /* =========================================
-       📱 手机端专属优化 (重点在这)
+       📱 手机端专属优化：单列列表模式（绝不溢出）
        ========================================= */
     @media (max-width: 600px) {
       body { padding: 12px; }
       
-      /* 顶部栏变成紧凑的一行 */
       .header { 
         flex-direction: row; 
         align-items: center; 
@@ -453,7 +463,6 @@
       .header h1 { font-size: 1.3rem; }
       .btn-refresh { padding: 6px 12px; font-size: 0.85rem; }
 
-      /* Token 输入区瘦身版 */
       .token-section { 
         flex-direction: row; 
         flex-wrap: wrap;
@@ -462,45 +471,61 @@
         border-radius: 16px;
         margin-bottom: 16px;
       }
-      .token-section label { 
-        width: 100%; 
-        font-size: 0.9rem;
-        margin-bottom: 4px;
-      }
-      .token-section input { 
-        flex: 1; 
-        padding: 8px 12px; 
-        font-size: 16px; /* 必须保持 16px，防苹果手机点击自动放大页面 */
-        min-width: 0;
-      }
-      .btn-save-token { 
-        padding: 8px 16px; 
-        font-size: 0.9rem;
-        border-radius: 40px;
-      }
+      .token-section label { width: 100%; font-size: 0.9rem; margin-bottom: 4px; }
+      .token-section input { flex: 1; padding: 8px 12px; font-size: 16px; min-width: 0; }
+      .btn-save-token { padding: 8px 16px; font-size: 0.9rem; }
 
-      /* 上传区缩小留白 */
       .upload-zone { padding: 24px 16px; margin-bottom: 20px; border-radius: 16px; }
       .upload-zone p { font-size: 0.95rem; }
       .upload-zone .browse-btn { padding: 10px 24px; font-size: 0.95rem; margin-top: 10px;}
 
-      /* 卡片网格 */
+      /* 列表模式核心改造 */
       .gallery-grid { 
-        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); 
+        grid-template-columns: 1fr; /* 单列排版 */
         gap: 12px; 
       }
-      .card { padding: 10px; border-radius: 12px; }
+      .card { 
+        flex-direction: row; /* 横向排列：左边图，右边信息 */
+        align-items: center; 
+        padding: 10px; 
+        border-radius: 12px;
+        gap: 12px;
+      }
+      .card-media {
+        width: 85px; /* 固定图片大小 */
+        height: 85px;
+        aspect-ratio: auto; 
+        margin-bottom: 0;
+      }
+      .card-info {
+        width: calc(100% - 97px); /* 减去图片宽度和间距 */
+      }
+      .card-filename {
+        text-align: left;
+        margin: 0 0 6px 0;
+        font-size: 0.85rem;
+      }
+      .card-link-row {
+        margin-bottom: 8px;
+      }
+      .card-link-row input {
+        font-size: 0.65rem;
+        padding: 4px 8px;
+      }
+      .card-actions {
+        margin-top: 0;
+        padding-top: 0;
+        border-top: none;
+        justify-content: flex-start;
+        gap: 8px;
+      }
+      .card-actions .btn-icon {
+        padding: 6px 16px;
+        font-size: 0.7rem;
+        flex: none;
+      }
+      
       .usage-tip { font-size: 0.8rem; padding: 12px; border-radius: 16px; margin-top: 20px;}
-    }
-
-    /* 极小屏幕（如 iPhone SE）进一步优化 */
-    @media (max-width: 380px) {
-      .gallery-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
-      .card { padding: 8px; }
-      .card-filename { font-size: 0.65rem; margin: 6px 0 6px; }
-      .card-link-row input { font-size: 0.55rem; padding: 3px 6px; }
-      .btn-icon { font-size: 0.55rem; padding: 4px 8px; }
-      .card-actions .btn-icon { font-size: 0.6rem; padding: 5px 0; }
     }
   </style>
 </head>
@@ -643,7 +668,6 @@
       const total = pendingFiles.length;
       let successCount = 0;
       let failCount = 0;
-      const failedFiles = [];
 
       uploadStatus.textContent = `⏳ 开始批量上传 (0/${total})`;
 
@@ -683,14 +707,11 @@
           showToast(`✅ ${name} 上传成功`, 'success');
         } catch (err) {
           failCount++;
-          failedFiles.push(name);
           showToast(`❌ ${name} 失败`, 'error');
         }
       }
 
-      uploadStatus.innerHTML = `
-        ✅ 上传完成！成功 ${successCount} 个，失败 ${failCount} 个
-      `;
+      uploadStatus.innerHTML = `✅ 上传完成！成功 ${successCount} 个，失败 ${failCount} 个`;
       updateProgress(100);
 
       pendingFiles = [];
@@ -796,17 +817,20 @@
           mediaHtml = `<span class="file-icon">📄</span>`;
         }
 
+        // 🌟 新增了 card-info 包裹层，专供手机端列表布局使用
         html += `
           <div class="card" data-sha="${sha}" data-name="${name}">
             <div class="card-media">${mediaHtml}</div>
-            <div class="card-filename" title="${name}">${name}</div>
-            <div class="card-link-row">
-              <input type="text" value="${cdnLink}" readonly spellcheck="false" />
-              <button class="btn-icon success copy-btn" data-link="${cdnLink}" data-name="${nameWithoutExt}">复制</button>
-            </div>
-            <div class="card-actions">
-              <button class="btn-icon open-btn" data-link="${cdnLink}">🔗 打开</button>
-              <button class="btn-icon danger delete-btn" data-sha="${sha}" data-name="${name}">🗑️ 删除</button>
+            <div class="card-info">
+              <div class="card-filename" title="${name}">${name}</div>
+              <div class="card-link-row">
+                <input type="text" value="${cdnLink}" readonly spellcheck="false" />
+                <button class="btn-icon success copy-btn" data-link="${cdnLink}" data-name="${nameWithoutExt}">复制</button>
+              </div>
+              <div class="card-actions">
+                <button class="btn-icon open-btn" data-link="${cdnLink}">🔗 打开</button>
+                <button class="btn-icon danger delete-btn" data-sha="${sha}" data-name="${name}">🗑️ 删除</button>
+              </div>
             </div>
           </div>
         `;
