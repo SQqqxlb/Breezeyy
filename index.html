@@ -16,7 +16,7 @@
       background: #f5f3ff;
       min-height: 100vh;
       padding: 20px;
-      overflow-x: hidden; /* 绝对禁止页面左右滑动 */
+      overflow-x: hidden;
     }
 
     .header {
@@ -202,12 +202,6 @@
       color: #3b2a5c;
     }
 
-    .upload-status .status-detail {
-      font-size: 0.85rem;
-      color: #6b5a8a;
-      margin-top: 4px;
-    }
-
     /* ===== 桌面端卡片网格 ===== */
     .gallery-grid {
       display: grid;
@@ -225,6 +219,7 @@
       display: flex;
       flex-direction: column;
       transition: 0.2s;
+      min-width: 0;
     }
 
     .card:hover {
@@ -267,7 +262,7 @@
       display: flex;
       flex-direction: column;
       flex: 1;
-      min-width: 0; /* 防止文字撑开宽度 */
+      min-width: 0;
     }
 
     .card-filename {
@@ -286,6 +281,7 @@
       margin-bottom: 10px;
     }
 
+    /* 桌面端输入框样式 */
     .card-link-row input {
       flex: 1;
       padding: 6px 10px;
@@ -297,6 +293,9 @@
       color: #2b1f44;
       min-width: 0;
       width: 100%;
+      box-sizing: border-box;
+      /* 核心：让桌面端长链接也显示省略号 */
+      text-overflow: ellipsis;
     }
 
     .card-link-row input:focus {
@@ -318,27 +317,11 @@
       flex: 1;
     }
 
-    .btn-icon:hover {
-      background: #ddd2f5;
-    }
-
-    .btn-icon.danger {
-      color: #b91c1c;
-      background: #fee9e9;
-    }
-
-    .btn-icon.danger:hover {
-      background: #fcd5d5;
-    }
-
-    .btn-icon.success {
-      color: #15803d;
-      background: #dcfce7;
-    }
-
-    .btn-icon.success:hover {
-      background: #bbf7d0;
-    }
+    .btn-icon:hover { background: #ddd2f5; }
+    .btn-icon.danger { color: #b91c1c; background: #fee9e9; }
+    .btn-icon.danger:hover { background: #fcd5d5; }
+    .btn-icon.success { color: #15803d; background: #dcfce7; }
+    .btn-icon.success:hover { background: #bbf7d0; }
 
     /* 操作按钮 2x2 网格 */
     .card-actions {
@@ -435,7 +418,7 @@
     }
 
     /* =========================================
-       📱 手机端专属优化：单列列表模式
+       📱 手机端专属优化：单列列表模式，锁死宽度
        ========================================= */
     @media (max-width: 600px) {
       body { padding: 12px; }
@@ -459,30 +442,47 @@
       .upload-zone p { font-size: 0.95rem; }
       .upload-zone .browse-btn { padding: 10px 24px; font-size: 0.95rem; margin-top: 10px;}
 
-      /* 列表模式 */
+      /* 列表模式防溢出 */
       .gallery-grid { 
-        grid-template-columns: 1fr; /* 单列排版 */
+        grid-template-columns: 1fr; 
         gap: 12px; 
       }
       .card { 
-        flex-direction: row; align-items: flex-start; /* 顶部对齐 */
-        padding: 12px; border-radius: 12px; gap: 12px;
+        flex-direction: row; align-items: flex-start; 
+        padding: 12px; border-radius: 12px; gap: 10px;
+        width: 100%; /* 锁死卡片宽度 */
       }
+      
+      /* 图片宽度稍微缩小，留空间给右侧 */
       .card-media {
-        width: 85px; height: 85px; aspect-ratio: auto; margin-top: 4px;
+        width: 75px; height: 75px; aspect-ratio: auto; margin-top: 4px;
       }
+      
+      /* 右侧内容区 */
       .card-info {
-        width: calc(100% - 97px); justify-content: flex-start;
+        flex: 1;
+        width: 0; /* 关键：在 flex 布局中，宽度设为0让 flex-grow 分配剩余空间，防止被内部长文本撑开 */
+        min-width: 0;
       }
+      
       .card-filename {
         text-align: left; margin: 0 0 8px 0; font-size: 0.85rem;
+        max-width: 100%; /* 防止长文件名撑破 */
       }
+      
       .card-link-row {
         margin-bottom: 8px;
+        width: 100%; /* 锁死输入框行宽度 */
       }
+      
+      /* 手机端输入框死死锁住 */
       .card-link-row input {
-        font-size: 0.7rem; padding: 6px 10px;
+        font-size: 0.65rem; 
+        padding: 6px 8px;
+        width: 100%;
+        text-overflow: ellipsis; /* 超出部分显示省略号 */
       }
+      
       .card-actions {
         margin-top: 0; padding-top: 0; border-top: none; gap: 6px;
       }
@@ -572,7 +572,6 @@
       return (bytes / 1048576).toFixed(1) + 'MB';
     }
 
-    // 🌟 新增万能复制函数（带降级方案，保证旧手机也能复制）
     function copyToClipboard(text, successMsg) {
       if (navigator.clipboard && window.isSecureContext) {
         navigator.clipboard.writeText(text).then(() => {
@@ -817,13 +816,13 @@
           mediaHtml = `<span class="file-icon">📄</span>`;
         }
 
-        // 🌟 按钮区重构：输入框独占一行，下方是 2x2 的按钮网格
         html += `
           <div class="card" data-sha="${sha}" data-name="${name}">
             <div class="card-media">${mediaHtml}</div>
             <div class="card-info">
               <div class="card-filename" title="${name}">${name}</div>
               <div class="card-link-row">
+                <!-- 输入框保持 readonly，防止误改，长链接会自动变成省略号 -->
                 <input type="text" value="${cdnLink}" readonly spellcheck="false" />
               </div>
               <div class="card-actions">
@@ -839,7 +838,6 @@
 
       galleryGrid.innerHTML = html;
 
-      // 复制 名称：URL
       document.querySelectorAll('.copy-name-btn').forEach(btn => {
         btn.addEventListener('click', function(e) {
           e.stopPropagation();
@@ -849,7 +847,6 @@
         });
       });
 
-      // 复制 纯URL
       document.querySelectorAll('.copy-url-btn').forEach(btn => {
         btn.addEventListener('click', function(e) {
           e.stopPropagation();
@@ -858,14 +855,12 @@
         });
       });
 
-      // 打开
       document.querySelectorAll('.open-btn').forEach(btn => {
         btn.addEventListener('click', function() {
           window.open(this.dataset.link, '_blank');
         });
       });
 
-      // 删除
       document.querySelectorAll('.delete-btn').forEach(btn => {
         btn.addEventListener('click', async function() {
           const sha = this.dataset.sha;
